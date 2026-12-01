@@ -1,0 +1,26 @@
+name: publish-to-pastila
+on:
+  schedule:
+    - cron: "37 * * * *"
+  workflow_dispatch:
+    inputs:
+      force: { description: "publish even if unchanged", default: "1" }
+permissions:
+  contents: read
+concurrency:
+  group: publish
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: .published_hash
+          key: published-hash-${{ github.run_id }}
+          restore-keys: published-hash-
+      - run: python3 ci/publish.py
+        env:
+          CHOUSE_COOKIE: ${{ secrets.CHOUSE_COOKIE }}
+          FORCE: ${{ github.event.inputs.force }}
